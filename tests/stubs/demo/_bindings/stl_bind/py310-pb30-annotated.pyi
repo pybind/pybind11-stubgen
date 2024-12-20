@@ -11,7 +11,7 @@ __all__: list[str] = [
 ]
 
 class VectorPairStringDouble:
-    __hash__: typing.ClassVar[None] = None
+    __hash__: typing.ClassVar[None]  # type: ignore[assignment]
     def __bool__(self) -> bool:
         """
         Check whether the list is nonempty

@@ -364,6 +364,9 @@ class FixMissingNoneHashFieldAnnotation(IParser):
             result.attribute.annotation = self.parse_annotation_str(
                 "typing.ClassVar[None]"
             )
+            result.attribute.value = None
+            # Marking a class unhashable overrides object.__hash__.
+            result.type_ignore = "assignment"
         return result
 
 
