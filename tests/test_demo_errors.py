@@ -36,7 +36,6 @@ def test_demo_errors(
                 "--exit-code",
             ],
             cwd=tmp_path,
-            log=tmp_path / "stubgen",
             expected_status=1,
         )
         stderr = validate_error_run(result, output)

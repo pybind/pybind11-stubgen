@@ -128,7 +128,6 @@ jobs:
           include-hidden-files: true
           path: |
             .tox/${{ matrix.env }}/log/
-            .tox/${{ matrix.env }}/tmp/native/**/evidence.json
             .tox/${{ matrix.env }}/tmp/native/**/*.log
             .tox/${{ matrix.env }}/tmp/native/**/CMakeCache.txt
             .tox/${{ matrix.env }}/tmp/native/**/CMakeConfigureLog.yaml

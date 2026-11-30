@@ -42,14 +42,13 @@ def test_demo_stubs(
                 "--exit-code",
             ],
             cwd=tmp_path,
-            log=tmp_path / "stubgen",
             expected_status=0,
         )
         if "demo/__init__.pyi" not in read_tree(output):
             raise HarnessError(
                 "Successful demo generation did not produce demo/__init__.pyi"
             )
-        format_stubs(output, case.repo, tmp_path, case.python_version)
+        format_stubs(output, case.repo, case.python_version)
         actual = read_tree(output)
         if "demo/__init__.pyi" not in actual:
             raise HarnessError("Normalized output lost demo/__init__.pyi")

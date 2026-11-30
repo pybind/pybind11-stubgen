@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import difflib
-import json
 import os
 import re
 import shutil
@@ -95,7 +94,6 @@ def run_command(
     argv: list[str],
     *,
     cwd: Path,
-    log: Path,
     expected_status: int = 0,
 ) -> subprocess.CompletedProcess[bytes]:
     result = None
@@ -113,48 +111,12 @@ def run_command(
         problem = "timed out after 300 seconds"
     except OSError as error:
         problem = str(error)
-    metadata = (
-        json.dumps(
-            {
-                "command": argv,
-                "cwd": str(cwd),
-                "returncode": result.returncode if result is not None else None,
-                "error": problem,
-            },
-            indent=2,
-        )
-        + "\n"
-    )
-    log_errors = []
-    try:
-        log.parent.mkdir(parents=True, exist_ok=True)
-    except OSError as error:
-        log_errors.append(f"Log persistence failed ({log.parent}): {error}")
-    else:
-        # A failed log must not hide process diagnostics or prevent other writes.
-        for suffix, content in ((".stdout", stdout), (".stderr", stderr)):
-            path = log.with_suffix(suffix)
-            try:
-                path.write_bytes(content)
-            except OSError as error:
-                log_errors.append(f"Log persistence failed ({path}): {error}")
-        path = log.with_suffix(".json")
-        try:
-            path.write_text(metadata, encoding="utf-8")
-        except OSError as error:
-            log_errors.append(f"Log persistence failed ({path}): {error}")
-    if problem is not None or log_errors:
-        if problem is None:
-            assert result is not None
-            problem = f"exit {result.returncode}, expected {expected_status}"
-        summary = (
-            f"{argv!r}: {problem}\nLogs: {log}\n"
+    if problem is not None:
+        raise HarnessError(
+            f"{argv!r}: {problem}\nCwd: {cwd}\n"
             f"stdout:\n{stdout.decode('utf-8', errors='replace')}\n"
             f"stderr:\n{stderr.decode('utf-8', errors='replace')}"
         )
-        if log_errors:
-            summary += "\n" + "\n".join(log_errors)
-        raise HarnessError(summary)
     assert result is not None
     return result
 
@@ -197,7 +159,6 @@ def ruff_version(repo: Path) -> str:
 def format_stubs(
     output: Path,
     repo: Path,
-    workspace: Path,
     python_version: tuple[int, int],
 ) -> None:
     prefix = ["uvx", "--from", f"ruff=={ruff_version(repo)}", "ruff"]
@@ -210,20 +171,11 @@ def format_stubs(
         str(output),
     ]
     # Preserve repository-root first-party import discovery with explicit config.
-    run_command(prefix + ["format"] + options, cwd=repo, log=workspace / "ruff-format")
+    run_command(prefix + ["format"] + options, cwd=repo)
     run_command(
         prefix + ["check", "--select", "I,RUF022", "--fix"] + options,
         cwd=repo,
-        log=workspace / "ruff-check",
     )
-
-
-def _write_diagnostic(path: Path, content: str) -> None:
-    # Replace existing links rather than following them; exclusive creation also
-    # refuses a link introduced between unlinking and opening the file.
-    path.unlink(missing_ok=True)
-    with path.open("x", encoding="utf-8") as stream:
-        stream.write(content)
 
 
 @contextmanager
@@ -260,35 +212,25 @@ def diagnostics(
             raise HarnessError("Artifact destination is inside the working workspace")
     context = f"Case: {case_id}/{check_name}\nReference: {expected.resolve()}\nWorkspace: {workspace}\n"
     context += reference_details
-    try:
-        workspace.mkdir(parents=True, exist_ok=True)
-        _write_diagnostic(workspace / "context.txt", context)
-    except OSError as error:
-        raise HarnessError(f"{context}Diagnostic write failed: {error}") from error
+    workspace.mkdir(parents=True, exist_ok=True)
     try:
         yield
     except Exception as error:
         summary = context + str(error)
-        files = {"failure.txt": summary}
-        if isinstance(error, SnapshotMismatch):
-            files["diff.patch"] = str(error)
-        for name, content in files.items():
-            try:
-                _write_diagnostic(workspace / name, content)
-            except OSError as diagnostic_error:
-                summary += f"\nDiagnostic write failed ({workspace / name}): {diagnostic_error}"
         if artifact_parent is not None:
             destination = artifact_parent
             try:
                 artifact_parent.mkdir(parents=True, exist_ok=True)
                 destination = Path(tempfile.mkdtemp(prefix="run-", dir=artifact_parent))
+                output = destination / "workspace"
                 for source in workspace.rglob("*"):
                     # Never dereference rejected output symlinks while retaining diagnostics.
                     if source.is_symlink() or not source.is_file():
                         continue
-                    target = destination / source.relative_to(workspace)
+                    target = output / source.relative_to(workspace)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(source, target)
+                (destination / "failure.txt").write_text(summary, encoding="utf-8")
             except OSError as retention_error:
                 summary += (
                     f"\nArtifact retention failed ({destination}): {retention_error}"

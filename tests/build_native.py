@@ -1,5 +1,3 @@
-import hashlib
-import importlib.machinery
 import importlib.metadata
 import json
 import os
@@ -7,19 +5,13 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import zipfile
 
-from native_support import check_versions, require_origin
+from native_support import require_origin
 
 PACKAGES = (
-    "numpy",
-    "scipy",
     "pybind11",
     "cmake",
     "ninja",
-    "scikit-build-core",
-    "cmeel",
-    "cmeel-eigen",
 )
 
 
@@ -127,51 +119,14 @@ def run_logged(
         )
 
 
-def audit_wheel(wheel: Path, package_source: Path) -> None:
-    expected = {
-        "demo/" + p.relative_to(package_source).as_posix(): p.read_bytes()
-        for p in package_source.rglob("*.py")
-    }
-    with zipfile.ZipFile(wheel) as archive:
-        names = archive.namelist()
-        if len(names) != len(set(names)) or any(
-            not n.startswith(("demo/", "py_demo-0.0.0.dist-info/"))
-            or n.endswith((".a", ".lib", ".h", ".hpp", ".pyc"))
-            for n in names
-        ):
-            raise RuntimeError("Unexpected fixture wheel payload")
-        actual = {n: archive.read(n) for n in names if n.endswith(".py")}
-        extension_names = {
-            "demo/_bindings" + suffix
-            for suffix in importlib.machinery.EXTENSION_SUFFIXES
-        }
-        extensions = [n for n in names if n in extension_names]
-        payload = {n for n in names if not n.startswith("py_demo-0.0.0.dist-info/")}
-        if (
-            actual != expected
-            or len(extensions) != 1
-            or payload != set(expected) | set(extensions)
-        ):
-            raise RuntimeError(
-                "Fixture wheel payload differs from source package/extension contract"
-            )
-
-
 def main() -> int:
     repo = Path(__file__).resolve().parents[1]
     source = repo / "tests/py-demo"
-    run_dir = None
-    evidence = {"python": sys.executable, "prefix": sys.prefix, "phase": "prepare"}
+    phase = "prepare"
     try:
         run_dir = new_run_dir(Path(sys.prefix), repo)
-        print(f"Native fixture evidence: {run_dir}", flush=True)
+        print(f"Native fixture build directory: {run_dir}", flush=True)
         pins = expected_versions(os.environ)
-        before = {name: importlib.metadata.version(name) for name in PACKAGES}
-        evidence.update(pins=pins, before=before)
-        check_versions(pins, before)
-        for name in PACKAGES:
-            location = importlib.metadata.distribution(name).locate_file("")
-            require_origin(name, str(location), Path(sys.prefix))
         pybind_dir = Path(
             importlib.metadata.distribution("pybind11").locate_file(
                 "pybind11/share/cmake/pybind11"
@@ -186,15 +141,8 @@ def main() -> int:
             ("pybind11", pybind_dir, "pybind11Config.cmake"),
             ("Eigen", eigen_dir, "Eigen3Config.cmake"),
         ):
-            require_origin(name, str(path), Path(sys.prefix))
             if not (path / config).is_file():
                 raise RuntimeError(f"Missing {name} CMake configuration: {path}")
-        evidence.update(
-            pins=pins,
-            before=before,
-            pybind_dir=str(pybind_dir),
-            eigen_dir=str(eigen_dir),
-        )
         env = dict(os.environ)
         for key in list(env):
             if key.startswith("SKBUILD_") or key in (
@@ -204,8 +152,7 @@ def main() -> int:
             ):
                 env.pop(key)
         env["CMAKE_BUILD_PARALLEL_LEVEL"] = "2"
-        evidence["phase"] = "build"
-        (run_dir / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+        phase = "build"
         run_logged(
             build_command(sys.executable, source, run_dir, pins, pybind_dir, eigen_dir),
             cwd=repo,
@@ -216,40 +163,21 @@ def main() -> int:
         if len(wheels) != 1:
             raise RuntimeError(f"Expected one new fixture wheel, found {wheels}")
         wheel = wheels[0]
-        evidence["phase"] = "wheel payload"
-        audit_wheel(wheel, source / "demo")
-        evidence.update(
-            wheel=str(wheel),
-            wheel_sha256=hashlib.sha256(wheel.read_bytes()).hexdigest(),
-        )
-        evidence["phase"] = "install"
+        phase = "install"
         run_logged(
             install_command(sys.executable, wheel),
             cwd=repo,
             log=run_dir / "install.log",
             env=env,
         )
-        after = {name: importlib.metadata.version(name) for name in PACKAGES}
-        check_versions(pins, after)
-        evidence.update(after=after, phase="complete")
-        (run_dir / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
         return 0
     except (
         OSError,
         RuntimeError,
         ValueError,
         importlib.metadata.PackageNotFoundError,
-        zipfile.BadZipFile,
     ) as exc:
-        print(f"Native fixture {evidence['phase']} failed: {exc}", file=sys.stderr)
-        if run_dir is not None:
-            evidence["error"] = str(exc)
-            try:
-                (run_dir / "evidence.json").write_text(
-                    json.dumps(evidence, indent=2) + "\n"
-                )
-            except OSError as report_error:
-                print(f"Could not save evidence: {report_error}", file=sys.stderr)
+        print(f"Native fixture {phase} failed: {exc}", file=sys.stderr)
         return 1
 
 

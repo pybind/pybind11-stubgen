@@ -200,12 +200,14 @@ configuration change.
 Failures show the configuration, case ID, kind, catalog/TOML entry, logical
 filename and canonical payload path (or an explicit unmapped output), file-set
 changes, content diffs, and process diagnostics. Each check uses a fresh temporary
-output directory. Optional `--artifacts-dir PATH` retains failure output outside the
-reference trees and catalog. Neither diagnostic workspaces nor artifact paths
+output directory. Subprocess failures report the command, exit status, stdout,
+and stderr directly through pytest; no separate subprocess metadata is written.
+Optional `--artifacts-dir PATH` retains generated output and a single
+`failure.txt` summary outside the reference trees and catalog. Neither diagnostic workspaces nor artifact paths
 may overlap those locations. Pytest diagnostics remain in the environment's
 `tmp/pytest-artifacts/`, with distinct case/check/run directories.
 
-Build/install logs and fixture provenance are under
+Build/install logs are under
 `.tox/<profile>/tmp/native/run-*/`; tox command logs are under
 `.tox/<profile>/log/`. The native JUnit report is `tmp/native.xml`. CI's failure
 upload includes these scoped logs and reports, not entire virtual environments.

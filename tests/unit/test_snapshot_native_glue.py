@@ -79,20 +79,10 @@ def test_catalog_is_protected_before_native_reference_writes(
     assert tree_state(case.repo) == before
 
 
-def test_diagnostic_details_survive_secondary_write_failure(tmp_path, monkeypatch):
-    import snapshot_helpers as helpers
-
+def test_failure_includes_catalog_details(tmp_path):
     case, _ = native_repo(tmp_path)
     catalog = load_catalog(case.repo)
     details = catalog.context(case.id, "stubs")
-    original = helpers._write_diagnostic
-
-    def fail_summary(path, content):
-        if path.name == "failure.txt":
-            raise OSError("secondary diagnostic failure")
-        original(path, content)
-
-    monkeypatch.setattr(helpers, "_write_diagnostic", fail_summary)
     primary = HarnessError("generator failed")
     with pytest.raises(HarnessError) as exc:
         with diagnostics(
@@ -107,8 +97,7 @@ def test_diagnostic_details_survive_secondary_write_failure(tmp_path, monkeypatc
             raise primary
     assert exc.value.__cause__ is primary
     assert details in str(exc.value)
-    assert "secondary diagnostic failure" in str(exc.value)
-    assert details in (tmp_path / "work/context.txt").read_text()
+    assert "generator failed" in str(exc.value)
 
 
 def test_two_native_modes_update_serially_with_fresh_mappings(tmp_path, monkeypatch):

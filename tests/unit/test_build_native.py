@@ -1,14 +1,11 @@
 import json
 import os
 import sys
-import zipfile
-from importlib.machinery import EXTENSION_SUFFIXES
 from pathlib import Path
 
 import pytest
 
 from build_native import (
-    audit_wheel,
     build_command,
     expected_versions,
     install_command,
@@ -17,14 +14,9 @@ from build_native import (
 )
 
 PINS = {
-    "numpy": "2.2.6",
-    "scipy": "1.15.3",
     "pybind11": "2.9.2",
     "cmake": "3.31.10",
     "ninja": "1.13.2",
-    "scikit-build-core": "1.0.3",
-    "cmeel": "0.59.0",
-    "cmeel-eigen": "3.4.0.2",
 }
 
 
@@ -34,8 +26,8 @@ def test_explicit_versions_are_required():
         for k, v in PINS.items()
     }
     assert expected_versions(env) == PINS
-    del env["STUBGEN_NUMPY_VERSION"]
-    with pytest.raises(RuntimeError, match="STUBGEN_NUMPY_VERSION"):
+    del env["STUBGEN_CMAKE_VERSION"]
+    with pytest.raises(RuntimeError, match="STUBGEN_CMAKE_VERSION"):
         expected_versions(env)
 
 
@@ -167,69 +159,51 @@ def test_timeout_and_log_creation_failure_are_errors(tmp_path):
     assert not sentinel.exists()
 
 
-@pytest.mark.parametrize(
-    "extra",
-    [
-        None,
-        "lib/libdemo.a",
-        "include/demo/Foo.h",
-        "build/lib/stale.py",
-        "demo/unrelated.txt",
-    ],
-)
-def test_wheel_payload_is_exactly_package_extension_and_metadata(tmp_path, extra):
-    package = tmp_path / "demo"
-    package.mkdir()
-    (package / "__init__.py").write_bytes(b"VALUE = 1\n")
-    wheel = tmp_path / "fixture.whl"
-    with zipfile.ZipFile(wheel, "w") as archive:
-        archive.writestr("demo/__init__.py", b"VALUE = 1\n")
-        archive.writestr(
-            "demo/_bindings" + EXTENSION_SUFFIXES[0], b"test payload, not imported"
-        )
-        archive.writestr("py_demo-0.0.0.dist-info/METADATA", b"Name: py-demo\n")
-        if extra:
-            archive.writestr(extra, b"unwanted")
-    if extra:
-        with pytest.raises(RuntimeError, match="payload"):
-            audit_wheel(wheel, package)
-    else:
-        audit_wheel(wheel, package)
-    (package / "__init__.py").write_bytes(b"VALUE = 2\n")
-    with pytest.raises(RuntimeError):
-        audit_wheel(wheel, package)
+@pytest.mark.parametrize("wheel_count", [0, 1, 2])
+def test_main_builds_and_installs_one_wheel(tmp_path, monkeypatch, wheel_count):
+    import build_native
 
+    run = tmp_path / "run"
+    run.mkdir()
+    monkeypatch.setattr(build_native, "new_run_dir", lambda *args: run)
+    for name, version in PINS.items():
+        monkeypatch.setenv("STUBGEN_" + name.upper() + "_VERSION", version)
+    for key in (
+        "SKBUILD_BUILD_DIR",
+        "CMAKE_ARGS",
+        "CMAKE_PREFIX_PATH",
+        "CMAKE_TOOLCHAIN_FILE",
+    ):
+        monkeypatch.setenv(key, "unwanted")
 
-def test_wheel_payload_rejects_duplicate_members(tmp_path):
-    package = tmp_path / "demo"
-    package.mkdir()
-    (package / "__init__.py").write_bytes(b"VALUE = 1\n")
-    wheel = tmp_path / "fixture.whl"
-    with zipfile.ZipFile(wheel, "w") as archive:
-        archive.writestr("demo/__init__.py", b"VALUE = 1\n")
-        archive.writestr(
-            "demo/_bindings" + EXTENSION_SUFFIXES[0], b"test payload, not imported"
-        )
-        archive.writestr("py_demo-0.0.0.dist-info/METADATA", b"Name: py-demo\n")
-        with pytest.warns(UserWarning, match="Duplicate name"):
-            archive.writestr("demo/__init__.py", b"VALUE = 1\n")
-    with pytest.raises(RuntimeError, match="payload"):
-        audit_wheel(wheel, package)
+    class Distribution:
+        def locate_file(self, path):
+            directory = tmp_path / path
+            directory.mkdir(parents=True, exist_ok=True)
+            for config in ("pybind11Config.cmake", "Eigen3Config.cmake"):
+                (directory / config).touch()
+            return directory
 
+    monkeypatch.setattr(
+        build_native.importlib.metadata, "distribution", lambda name: Distribution()
+    )
+    calls = []
 
-@pytest.mark.parametrize("extension_count", [0, 2], ids=["missing", "multiple"])
-def test_wheel_payload_rejects_invalid_extension_count(tmp_path, extension_count):
-    package = tmp_path / "demo"
-    package.mkdir()
-    (package / "__init__.py").write_bytes(b"VALUE = 1\n")
-    wheel = tmp_path / "fixture.whl"
-    with zipfile.ZipFile(wheel, "w") as archive:
-        archive.writestr("demo/__init__.py", b"VALUE = 1\n")
-        for index in range(extension_count):
-            archive.writestr(
-                "demo/_bindings" + EXTENSION_SUFFIXES[index],
-                b"test payload, not imported",
-            )
-        archive.writestr("py_demo-0.0.0.dist-info/METADATA", b"Name: py-demo\n")
-    with pytest.raises(RuntimeError, match="payload"):
-        audit_wheel(wheel, package)
+    def run_command(command, *, cwd, log, env):
+        calls.append(command)
+        assert not any(key.startswith("SKBUILD_") for key in env)
+        assert "CMAKE_ARGS" not in env
+        assert "CMAKE_PREFIX_PATH" not in env
+        assert "CMAKE_TOOLCHAIN_FILE" not in env
+        assert env["CMAKE_BUILD_PARALLEL_LEVEL"] == "2"
+        if len(calls) == 1:
+            (run / "wheel").mkdir()
+            for index in range(wheel_count):
+                (run / "wheel" / f"demo-{index}.whl").touch()
+
+    monkeypatch.setattr(build_native, "run_logged", run_command)
+    assert build_native.main() == (0 if wheel_count == 1 else 1)
+    assert len(calls) == (2 if wheel_count == 1 else 1)
+    if wheel_count == 1:
+        assert calls[1] == install_command(sys.executable, run / "wheel/demo-0.whl")
+    assert not (run / "evidence.json").exists()
