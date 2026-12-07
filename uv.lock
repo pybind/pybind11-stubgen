@@ -16,30 +16,6 @@ wheels = [
 ]
 
 [[package]]
-name = "cmeel"
-version = "0.59.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "tomli", marker = "python_full_version < '3.11'" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/85/58/2448af92b3761a1b321014a653f79d322026681728f96ebe9f419ae0d6b8/cmeel-0.59.0.tar.gz", hash = "sha256:d9871f96ad0499c1cf8671e69622c805265a6be4383a1abfd18f20b4a33e3e3a", size = 14890, upload-time = "2026-01-19T11:48:25.431Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/90/c7/f7a2ea2e88cba4828c9b5bba5b8448ad6e6cbd652d782cc97bb14a54e6a6/cmeel-0.59.0-py3-none-any.whl", hash = "sha256:04a24b960e602484306721ce148610ddda4cbc83b8c5f27ef915366a86901e06", size = 20991, upload-time = "2026-01-19T11:48:24.259Z" },
-]
-
-[[package]]
-name = "cmeel-eigen"
-version = "3.4.0.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "cmeel" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/97/f3/6ff10912e6f381e6ed804680d79c04cf8f4c6d5530b1c5444b17c0e10769/cmeel_eigen-3.4.0.2.tar.gz", hash = "sha256:4c6b712ed66126f397a598e416e0903b6407bae65ddb7905d29ac4fbef550ade", size = 2721887, upload-time = "2023-11-16T00:21:57.453Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/d1/c8/bf03f1684bdcc61f2c2cce2f8ab7d13289c67f0f6bb58288d30c318df183/cmeel_eigen-3.4.0.2-0-py3-none-any.whl", hash = "sha256:2c3efe70560aca10b9d5b9bac6c883057d30aa08fc7b8cb43f4837e935b214e4", size = 1883353, upload-time = "2023-11-16T00:21:54.205Z" },
-]
-
-[[package]]
 name = "colorama"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -333,8 +309,6 @@ source = { editable = "." }
 
 [package.dev-dependencies]
 dev = [
-    { name = "cmeel" },
-    { name = "cmeel-eigen" },
     { name = "mypy" },
     { name = "numpy" },
     { name = "pip" },
@@ -350,11 +324,9 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "cmeel", specifier = "==0.59.0" },
-    { name = "cmeel-eigen", specifier = "==3.4.0.2" },
     { name = "mypy", specifier = ">=1.19.1" },
     { name = "numpy", specifier = "~=1.20" },
-    { name = "pip" },
+    { name = "pip", specifier = ">=25.3" },
     { name = "pre-commit", specifier = ">=4,<5" },
     { name = "pytest", specifier = ">=8,<9" },
     { name = "scipy", specifier = "~=1.0" },
