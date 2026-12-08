@@ -64,79 +64,79 @@ jobs:
               pybind11-branch: "v3.0",
               python: "3.13",
               numpy-format: "numpy-array-use-type-var",
-              cmake-version: "4.2.x",
+              toxenv: "py313-pb30-nutv",
             },
             {
               pybind11-branch: "v3.0",
               python: "3.13",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "4.2.x",
+              toxenv: "py313-pb30-naa",
             },
             {
               pybind11-branch: "v3.0",
               python: "3.12",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "4.2.x",
+              toxenv: "py312-pb30-naa",
             },
             {
               pybind11-branch: "v3.0",
               python: "3.11",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "4.2.x",
+              toxenv: "py311-pb30-naa",
             },
             {
               pybind11-branch: "v3.0",
               python: "3.10",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "4.2.x",
+              toxenv: "py310-pb30-naa",
             },
             {
               pybind11-branch: "v2.13",
               python: "3.13",
               numpy-format: "numpy-array-use-type-var",
-              cmake-version: "4.2.x",
+              toxenv: "py313-pb213-nutv",
             },
             {
               pybind11-branch: "v2.13",
               python: "3.13",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "4.2.x",
+              toxenv: "py313-pb213-naa",
             },
             {
               pybind11-branch: "v2.13",
               python: "3.12",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "4.2.x",
+              toxenv: "py312-pb213-naa",
             },
             {
               pybind11-branch: "v2.13",
               python: "3.11",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "4.2.x",
+              toxenv: "py311-pb213-naa",
             },
             {
               pybind11-branch: "v2.13",
               python: "3.10",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "4.2.x",
+              toxenv: "py310-pb213-naa",
             },
             {
               pybind11-branch: "v2.12",
               python: "3.13",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "3.28.3",
+              toxenv: "py313-pb212-naa",
             },
             {
               pybind11-branch: "v2.11",
               python: "3.13",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "3.28.3",
+              toxenv: "py313-pb211-naa",
             },
             {
               pybind11-branch: "v2.9",
               python: "3.13",
               numpy-format: "numpy-array-wrap-with-annotated",
-              cmake-version: "3.28.3",
+              toxenv: "py313-pb29-naa",
             },
           ]
     steps:
@@ -155,39 +155,10 @@ jobs:
 
       - uses: astral-sh/setup-uv@v7
 
-      - name: Update CMake
-        uses: jwlawson/actions-setup-cmake@v2
-        with:
-          cmake-version: ${{ matrix.config.cmake-version }}
-
-      - name: Create UV venv
-        run: |
-          uv venv .venv
-
-      - name: Setup annotations on Linux
-        if: runner.os == 'Linux'
-        run: uv pip install pytest-github-actions-annotate-failures
-
-      - name: Install requirements
-        run: uv sync --group dev --no-install-project
-
-      - name: Install
-        shell: bash
-        working-directory: dist
-        run: uv pip install --disable-pip-version-check *.whl
-
-      - name: Install demo module
-        shell: bash
-        run: |
-          source .venv/bin/activate
-          ./tests/install-demo-module.sh --pybind11-branch "${{ matrix.config.pybind11-branch }}"
-
-      - name: Check demo snapshots
-        shell: bash
-        run: |
-          .venv/bin/python -I -m pytest \
-            --pybind11-branch "${{ matrix.config.pybind11-branch }}" \
-            --numpy-format "${{ matrix.config.numpy-format }}" --basetemp=pytest-output
+      - name: Test built wheel with tox
+        env:
+          SKBUILD_CMAKE_ARGS: "-DCMAKE_CXX_COMPILER_LAUNCHER="
+        run: uvx --with tox-uv tox -e "${{ matrix.config.toxenv }}" --installpkg dist/*.whl -- --basetemp=pytest-output
 
       - name: Archive generated output
         uses: actions/upload-artifact@v6

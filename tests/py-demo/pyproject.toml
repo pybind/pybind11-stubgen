@@ -1,5 +1,6 @@
 [build-system]
-requires = ["scikit-build-core>=0.10", "pybind11>=2.9", "cmeel-eigen==3.4.0.2"]
+# Test fixture: tox provisions native dependencies; build without isolation.
+requires = ["scikit-build-core>=0.10"]
 build-backend = "scikit_build_core.build"
 
 [project]
