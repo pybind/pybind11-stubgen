@@ -62,6 +62,30 @@ jobs:
           [
             {
               pybind11-branch: "v3.0",
+              python: "3.15",
+              numpy-format: "numpy-array-use-type-var",
+              toxenv: "py315-pb30-nutv",
+            },
+            {
+              pybind11-branch: "v3.0",
+              python: "3.15",
+              numpy-format: "numpy-array-wrap-with-annotated",
+              toxenv: "py315-pb30-naa",
+            },
+            {
+              pybind11-branch: "v3.0",
+              python: "3.14",
+              numpy-format: "numpy-array-use-type-var",
+              toxenv: "py314-pb30-nutv",
+            },
+            {
+              pybind11-branch: "v3.0",
+              python: "3.14",
+              numpy-format: "numpy-array-wrap-with-annotated",
+              toxenv: "py314-pb30-naa",
+            },
+            {
+              pybind11-branch: "v3.0",
               python: "3.13",
               numpy-format: "numpy-array-use-type-var",
               toxenv: "py313-pb30-nutv",
