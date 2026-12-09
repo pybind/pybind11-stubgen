@@ -18,10 +18,11 @@ Tox installs the build and test dependencies into each matrix environment,
 builds the demo, and runs all tests, including the snapshot helper tests:
 
 ```sh
-uv python install 3.10 3.11 3.12 3.13
+uv python install 3.10 3.11 3.12 3.13 3.14 3.15
 uv tool install tox --with tox-uv
 tox -e py313-pb30-naa                 # annotated NumPy arrays
 tox -e py313-pb30-nutv                # type-var NumPy arrays
+tox -e py314-pb30-naa,py315-pb30-naa  # Python 3.14 and 3.15
 tox                                 # full compatibility matrix
 ```
 
