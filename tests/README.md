@@ -14,8 +14,8 @@ uv run --no-project --with 'pytest>=8,<9' \
 ```
 
 Native tests require a C++ compiler, uv, and the matrix's Python interpreters.
-Tox installs the dependencies, builds the demo using `install-demo-module.sh`,
-and runs all tests, including the snapshot helper tests:
+Tox installs the build and test dependencies into each matrix environment,
+builds the demo, and runs all tests, including the snapshot helper tests:
 
 ```sh
 uv python install 3.10 3.11 3.12 3.13
@@ -25,11 +25,19 @@ tox -e py313-pb30-nutv                # type-var NumPy arrays
 tox                                 # full compatibility matrix
 ```
 
-The installer fetches the selected pybind11 release series from PyPI (for example,
-`--pybind11-branch v3.0` selects `pybind11==3.0.*`). Builds are isolated, with
-build dependencies declared in `py-demo/pyproject.toml`. The installer uses pip
-25.3 or newer to constrain pybind11 only within the build environment.
-Builds use temporary directories, without cloning or separately installing C++ libraries.
+Tox builds the demo without additional pip build isolation: build dependencies
+and the selected pybind11 series live at stable paths within each tox environment.
+Tox owns the demo's native build dependencies and matrix versions. The demo is
+an internal test fixture: standalone isolated pip builds are not supported.
+Its `pyproject.toml` declares only the build backend requirement.
+Native build state is retained in `.tox/<environment>/native-build`, so unchanged
+sources are not recompiled. CMake automatically uses ccache if available; an
+explicit `CMAKE_CXX_COMPILER_LAUNCHER` takes precedence. `CCACHE_*` settings are
+forwarded through tox. Native builds default to two jobs; override with
+`CMAKE_BUILD_PARALLEL_LEVEL`. Recreate an environment with `tox -r` for a clean build.
+
+Tox packages the generator as a shared wheel. CI uses the same tox environments
+with `--installpkg dist/<wheel>` to test the release artifact instead.
 Checks generate output in pytest temporary directories and compare the filenames
 and bytes. They never modify or stage references. Failures show the case,
 reference path, and content diff. CI retains generated output on failure.
@@ -38,10 +46,12 @@ To rerun checks in an already prepared environment without rebuilding:
 
 ```sh
 .tox/py313-pb30-naa/bin/python -I -m pytest \
-  --pybind11-branch v3.0 --numpy-format numpy-array-wrap-with-annotated
+  --numpy-format numpy-array-wrap-with-annotated
 ```
 
 This uses the installed generator and demo; rerun tox after changing their source.
+The snapshot series is derived from the installed pybind11 version, which tox also
+uses to build the demo.
 
 ## Shared snapshots
 
