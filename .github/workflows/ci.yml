@@ -182,26 +182,21 @@ jobs:
           source .venv/bin/activate
           ./tests/install-demo-module.sh --pybind11-branch "${{ matrix.config.pybind11-branch }}"
 
-      - name: Check stubs generation
+      - name: Check demo snapshots
         shell: bash
         run: |
-          source .venv/bin/activate
-          ./tests/check-demo-stubs-generation.sh --stubs-sub-dir "stubs/python-${{ matrix.config.python }}/pybind11-${{ matrix.config.pybind11-branch }}/${{ matrix.config.numpy-format }}" --${{ matrix.config.numpy-format }}
+          .venv/bin/python -I -m pytest \
+            --pybind11-branch "${{ matrix.config.pybind11-branch }}" \
+            --numpy-format "${{ matrix.config.numpy-format }}" --basetemp=pytest-output
 
-      - name: Archive patch
+      - name: Archive generated output
         uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: "python-${{ matrix.config.python }}-pybind-${{ matrix.config.pybind11-branch }}-${{ matrix.config.numpy-format }}.patch"
-          path: "./tests/stubs/python-${{ matrix.config.python }}/pybind11-${{ matrix.config.pybind11-branch }}/${{ matrix.config.numpy-format }}.patch"
+          name: "python-${{ matrix.config.python }}-pybind-${{ matrix.config.pybind11-branch }}-${{ matrix.config.numpy-format }}-output"
+          path: pytest-output/
           retention-days: 30
           if-no-files-found: ignore
-
-      - name: Check error generation
-        shell: bash
-        run: |
-          source .venv/bin/activate
-          ./tests/check-demo-errors-generation.sh "pybind11-${{ matrix.config.pybind11-branch }}"
 
   test-cli-options:
     name: "Runs on 🐍 ${{ matrix.python }} • ${{ matrix.test-package }}"
