@@ -6,7 +6,8 @@ project(demo
         1.0
 )
 
-find_package(Eigen3 REQUIRED CONFIG)
+# scikit-build-core adds the isolated build's site-packages to the prefix path.
+find_package(Eigen3 REQUIRED CONFIG PATH_SUFFIXES cmeel.prefix/share/eigen3/cmake)
 
 file(GLOB_RECURSE DEMO_SOURCES ./src/**.cpp ./src/**.h)
 add_library(demo STATIC ${DEMO_SOURCES})

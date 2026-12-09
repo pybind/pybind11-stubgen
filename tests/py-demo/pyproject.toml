@@ -1,8 +1,14 @@
 [build-system]
-requires = [
-    "setuptools>=42",
-    "wheel",
-    "ninja",
-    "cmake>=3.12",
-]
-build-backend = "setuptools.build_meta"
+requires = ["scikit-build-core>=0.10", "pybind11>=2.9", "cmeel-eigen==3.4.0.2"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "py-demo"
+version = "0.0.0"
+description = "Demo package to test stub generation"
+readme = "README.rst"
+dependencies = ["numpy"]
+
+[tool.scikit-build]
+cmake.source-dir = "bindings"
+wheel.packages = ["demo"]
