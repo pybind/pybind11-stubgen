@@ -169,65 +169,9 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
 
-  test-cli-options:
-    name: "Runs on 🐍 ${{ matrix.python }} • ${{ matrix.test-package }}"
-    runs-on: ubuntu-latest
-    needs: [build]
-    strategy:
-      fail-fast: false
-      matrix:
-        test-package: ["gemmi"]
-        python:
-          - "3.13"
-          - "3.12"
-          - "3.11"
-          - "3.10"
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Setup Python ${{ matrix.python }}
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
-
-      - uses: astral-sh/setup-uv@v7
-
-      - name: Download build artifacts
-        uses: actions/download-artifact@v6
-        with:
-          name: dist
-          path: dist
-
-      - name: Create UV venv
-        run: |
-          uv venv .venv
-
-      - name: Setup annotations on Linux
-        if: runner.os == 'Linux'
-        run: uv pip install pytest-github-actions-annotate-failures
-
-      - name: Install
-        shell: bash
-        working-directory: dist
-        run: uv pip install --disable-pip-version-check *.whl
-
-      - name: "Install ${{ matrix.test-package }}"
-        shell: bash
-        run: uv pip install "${{ matrix.test-package }}"
-
-      - name: Generate stubs
-        shell: bash
-        run: |
-          source .venv/bin/activate
-          pybind11-stubgen "${{ matrix.test-package }}" -o flavour-1 --numpy-array-wrap-with-annotated
-          pybind11-stubgen "${{ matrix.test-package }}" -o flavour-2 --numpy-array-remove-parameters
-          pybind11-stubgen "${{ matrix.test-package }}" -o flavour-3 --print-invalid-expressions-as-is
-          pybind11-stubgen "${{ matrix.test-package }}" -o flavour-4 --numpy-array-use-type-var
-          pybind11-stubgen "${{ matrix.test-package }}" --dry-run
-
   publish:
     name: Publish distribution
-    needs: [check, build, tests, test-cli-options]
+    needs: [check, build, tests]
     if: github.event_name == 'push' && startsWith(github.event.ref, 'refs/tags')
     runs-on: ubuntu-latest
     permissions:

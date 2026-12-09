@@ -1,0 +1,77 @@
+import ast
+import subprocess
+import sys
+
+import pytest
+
+
+def run_cli(tmp_path, module, *options):
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-m",
+            "pybind11_stubgen",
+            module,
+            "-o",
+            str(tmp_path / "stubs"),
+            *options,
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert "Traceback" not in result.stderr, result.stderr
+    return result
+
+
+@pytest.mark.parametrize(
+    "option",
+    [
+        "--numpy-array-wrap-with-annotated",
+        "--numpy-array-remove-parameters",
+        "--numpy-array-use-type-var",
+    ],
+)
+def test_numpy_cli_flags(tmp_path, option):
+    result = run_cli(tmp_path, "demo._bindings.numpy", option, "--exit-code")
+    assert result.returncode == 0, result.stderr
+    assert not result.stderr
+    files = list((tmp_path / "stubs").rglob("*.pyi"))
+    assert files
+    source = "\n".join(path.read_text() for path in files)
+    ast.parse(source)
+    assert "def get_ndarray_float64" in source
+    # Pybind11 3 emits NDArray annotations, which these legacy-array flags
+    # intentionally leave unchanged.
+    assert "numpy.ndarray" in source or "numpy.typing.NDArray" in source
+    if "numpy.typing.NDArray" not in source:
+        if option == "--numpy-array-remove-parameters":
+            assert "numpy.ndarray[" not in source
+            assert "typing.Annotated[numpy.ndarray" not in source
+        elif option == "--numpy-array-wrap-with-annotated":
+            assert "typing.Annotated[numpy.ndarray, numpy.float64]" in source
+        else:
+            assert "numpy.ndarray[typing.Any, numpy.dtype[numpy.float64]]" in source
+
+
+def test_dry_run(tmp_path):
+    result = run_cli(tmp_path, "demo._bindings.numpy", "--dry-run", "--exit-code")
+    assert result.returncode == 0, result.stderr
+    assert not result.stderr
+    assert not (tmp_path / "stubs").exists()
+
+
+@pytest.mark.parametrize("print_raw", [False, True])
+def test_print_invalid_expressions(tmp_path, print_raw):
+    options = ["--print-invalid-expressions-as-is"] if print_raw else []
+    result = run_cli(tmp_path, "demo._bindings.flawed_bindings", *options)
+    # Without --exit-code, diagnostics do not prevent writing partial stubs.
+    assert result.returncode == 0, result.stderr
+    assert "Invalid expression" in result.stderr
+    files = list((tmp_path / "stubs").rglob("*.pyi"))
+    assert files
+    source = "\n".join(path.read_text() for path in files)
+    assert ("(anonymous namespace)::Unbound" in source) == print_raw
+    if not print_raw:
+        ast.parse(source)
