@@ -247,7 +247,10 @@ class Printer:
         ]
 
     def print_field(self, field: Field) -> list[str]:
-        return self.print_attribute(field.attribute)  # FIXME: modifier
+        result = self.print_attribute(field.attribute)  # FIXME: modifier
+        if field.attribute.doc:
+            result.append("")
+        return result
 
     def print_function(self, func: Function) -> list[str]:
         pos_only = False
@@ -347,6 +350,8 @@ class Printer:
         for attr in sorted(module.attributes, key=lambda a: a.name):
             if attr.name == "__all__":
                 result.extend(self.print_attribute(attr))
+                if attr.doc:
+                    result.append("")
                 break
 
         for type_var in sorted(module.type_vars, key=lambda t: t.name):
@@ -361,6 +366,8 @@ class Printer:
         for attr in sorted(module.attributes, key=lambda a: a.name):
             if attr.name != "__all__":
                 result.extend(self.print_attribute(attr))
+                if attr.doc:
+                    result.append("")
 
         for alias in module.aliases:
             result.extend(self.print_alias(alias))

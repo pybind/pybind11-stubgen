@@ -219,10 +219,26 @@ class BaseParser(IParser):
         )
 
     def handle_attribute(self, path: QualifiedName, value: Any) -> Attribute | None:
+        doc = None
+        entries = getattr(value, "__entries", None)
+
+        if isinstance(entries, dict):
+            entry = entries.get(str(path[-1]))
+            # Legacy pybind11 enums cache their members in __entries. Do not
+            # attach another member's documentation to a shadowing attribute.
+            if (
+                isinstance(entry, tuple)
+                and len(entry) == 2
+                and entry[0] is value
+                and isinstance(entry[1], str)
+            ):
+                doc = self.handle_docstring(path, entry[1])
+
         return Attribute(
             name=path[-1],
             value=self.handle_value(value),
             annotation=ResolvedType(name=self.handle_type(type(value))),
+            doc=doc,
         )
 
     def handle_bases(
@@ -243,6 +259,7 @@ class BaseParser(IParser):
             attribute=Attribute(
                 name=attr.name,
                 value=attr.value,
+                doc=attr.doc,
             ),
             modifier="static",
         )

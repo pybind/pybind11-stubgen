@@ -40,10 +40,12 @@ class WithPropDoc:
     """
     prop doc token
     """
+
     def_property_static: typing.ClassVar[int] = 0
     """
     prop doc token
     """
+
     @property
     def def_property(self) -> int:
         """
@@ -80,10 +82,12 @@ class WithGetterSetterDoc:
     """
     getter doc token
     """
+
     def_property_static: typing.ClassVar[int] = 0
     """
     getter doc token
     """
+
     @property
     def def_property(self) -> int:
         """
@@ -109,10 +113,12 @@ class WithPropAndGetterSetterDoc:
     """
     prop doc token
     """
+
     def_property_static: typing.ClassVar[int] = 0
     """
     prop doc token
     """
+
     @property
     def def_property(self) -> int:
         """
