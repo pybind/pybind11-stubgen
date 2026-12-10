@@ -99,6 +99,8 @@ class ParserDispatchMixin(IParser):
     def handle_class_member(
         self, path: QualifiedName, class_: type, member: Any
     ) -> Docstring | Alias | Class | list[Method] | Field | Property | None:
+        if isinstance(member, types.GenericAlias):
+            return self.handle_field(path, member)
         if inspect.isroutine(member):
             return self.handle_method(path, member)
         if self._is_alias(path, member):
@@ -166,6 +168,8 @@ class ParserDispatchMixin(IParser):
     ) -> (
         Docstring | Import | Alias | Class | list[Function] | Attribute | Module | None
     ):
+        if isinstance(member, types.GenericAlias):
+            return self.handle_attribute(path, member)
         member_module = self._get_value_parent_module_name(member)
         if (
             member_module is not None
@@ -247,12 +251,18 @@ class BaseParser(IParser):
             modifier="static",
         )
         if attr.annotation is not None:
-            class_var = self.parse_annotation_str("typing.ClassVar")
-            assert isinstance(class_var, ResolvedType)
-            result.attribute.annotation = ResolvedType(
-                name=class_var.name,
-                parameters=[attr.annotation],
-            )
+            if isinstance(attr.annotation, ResolvedType) and attr.annotation.name == (
+                "typing",
+                "TypeAlias",
+            ):
+                result.attribute.annotation = attr.annotation
+            else:
+                class_var = self.parse_annotation_str("typing.ClassVar")
+                assert isinstance(class_var, ResolvedType)
+                result.attribute.annotation = ResolvedType(
+                    name=class_var.name,
+                    parameters=[attr.annotation],
+                )
         return result
 
     def handle_function(self, path: QualifiedName, func: Any) -> list[Function]:
@@ -416,6 +426,10 @@ class BaseParser(IParser):
                 else:
                     repr_str = f"{module_name}.{qual_name}"
                 return Value(repr=repr_str, is_print_safe=True)
+        if self._is_generic_alias(value):
+            return Value(
+                repr=str(self.parse_annotation_str(str(value))), is_print_safe=True
+            )
         if inspect.isclass(value):
             return Value(repr=str(self.handle_type(value)), is_print_safe=True)
         if inspect.ismodule(value):
@@ -657,6 +671,18 @@ class ExtractSignaturesFromPybind11Docstrings(IParser):
         if len(parameters_str) == 0:
             parameters = None
         else:
+            if (
+                qual_name == ("ForwardRef",)
+                and parameters_str[:2] == "('"
+                and parameters_str[-2:] == "')"
+            ):
+                return self.parse_value_str(parameters_str[2:-2])
+            if (
+                qual_name == ("",)
+                and parameters_str[0] == "'"
+                and parameters_str[-1] == "'"
+            ):
+                return self.parse_value_str(parameters_str[1:-1])
             if parameters_str[0] != "[" or parameters_str[-1] != "]":
                 return self.parse_value_str(annotation_str)
 
