@@ -52,6 +52,32 @@ def test_unrelated_entries(entries):
     assert doc(value, "item") is None
 
 
+def test_native_enum_docs():
+    from demo._bindings import enum
+
+    if not hasattr(enum, "NativeColor"):
+        pytest.skip("native_enum requires pybind11 3")
+    Color = enum.NativeColor
+    assert doc(Color.Red, "Red") == "Red color"
+    assert doc(Color.RedAlias, "RedAlias") == "Red color"
+    assert doc(enum.NativeRed, "NativeRed") == "Red color"
+    assert doc(enum.NativeBlue, "Red") == "Blue color"
+    assert doc(Color.Undocumented, "Undocumented") is None
+
+
+def test_python_enum_does_not_inherit_class_doc():
+    from enum import Enum
+
+    class Color(Enum):
+        """Class documentation, not member documentation."""
+
+        Red = 1
+
+    assert doc(Color.Red, "Red") is None
+    Color.Red.__doc__ = "Red color"
+    assert doc(Color.Red, "alias") == "Red color"
+
+
 def test_undocumented_entry():
     class Something:
         pass
