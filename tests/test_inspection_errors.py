@@ -9,17 +9,19 @@ from pybind11_stubgen import CLIArgs, arg_parser, stub_parser_from_args
 from pybind11_stubgen.structs import QualifiedName
 
 
+@pytest.mark.parametrize("error_type", [TypeError, RuntimeError, ValueError])
 @pytest.mark.parametrize("ignore_errors", [False, True])
-def test_descriptor_type_error_keeps_healthy_sibling(ignore_errors, caplog):
+def test_descriptor_error_keeps_healthy_sibling(error_type, ignore_errors, caplog):
     # Boost.Python can raise this when a descriptor exposes an unregistered
     # C++ type. Use a real descriptor, not a mocked introspection function.
     module = types.ModuleType("_inspection_test")
+    module.__dict__["_error_type"] = error_type
     exec(
         '''
 class Broken:
     class Descriptor:
         def __get__(self, instance, owner):
-            raise TypeError("No Python class registered for C++ class fingerprint")
+            raise _error_type("No Python class registered for C++ class fingerprint")
     value = Descriptor()
 
 class Healthy:
@@ -57,3 +59,47 @@ class Healthy:
                 "No Python class registered for C++ class fingerprint",
             )
         ]
+
+
+class InspectionParser(
+    type(stub_parser_from_args(arg_parser().parse_args(["example"], namespace=CLIArgs())))
+):
+    """Configured parser that fails if an unexpected error is reported."""
+
+    def handle_bases(self, path, bases):
+        return []
+
+    def report_error(self, error):
+        pytest.fail(f"Unexpectedly caught an error: {error}")
+
+
+@pytest.mark.parametrize("error_type", [KeyboardInterrupt, SystemExit, GeneratorExit])
+def test_descriptor_control_flow_exceptions_propagate(error_type):
+    error = error_type("stop introspection")
+
+    class Descriptor:
+        def __get__(self, instance, owner):
+            raise error
+
+    class Broken:
+        value = Descriptor()
+
+    with pytest.raises(error_type) as caught:
+        InspectionParser().handle_class(QualifiedName.from_str("Broken"), Broken)
+    assert caught.value is error
+
+
+@pytest.mark.parametrize("error_type", [TypeError, RuntimeError, ValueError])
+def test_member_parsing_errors_propagate(error_type):
+    error = error_type("parser failure")
+
+    class Parser(InspectionParser):
+        def handle_class_member(self, path, class_, member):
+            raise error
+
+    class Healthy:
+        answer = 42
+
+    with pytest.raises(error_type) as caught:
+        Parser().handle_class(QualifiedName.from_str("Healthy"), Healthy)
+    assert caught.value is error
