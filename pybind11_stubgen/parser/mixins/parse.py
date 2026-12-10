@@ -51,6 +51,8 @@ class ParserDispatchMixin(IParser):
         base_classes = class_.__bases__
         result = Class(name=path[-1], bases=self.handle_bases(path, base_classes))
         try:
+            # Resolve the lazy iterator here so only introspection errors are
+            # caught, not TypeErrors raised while parsing individual members.
             members = list(self._iter_class_members(class_))
         except TypeError as e:
             self.report_error(InspectError(path, class_, str(e)))
