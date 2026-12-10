@@ -11,6 +11,7 @@ namespace {
 enum class NativeColor : int {
     Red = 1,
     Blue = 2,
+    Undocumented = 3,
 };
 } // namespace
 #endif
@@ -31,9 +32,13 @@ void bind_enum_module(py::module&&m) {
         py::arg("color") = demo::sublibA::ConsoleForegroundColor::None_);
 
 #if PYBIND11_VERSION_AT_LEAST(3,0)
-    py::native_enum<NativeColor>(m, "NativeColor", "enum.IntEnum")
-        .value("Red", NativeColor::Red)
-        .value("Blue", NativeColor::Blue)
+    py::native_enum<NativeColor>(m, "NativeColor", "enum.IntEnum", "Native colors")
+        .value("Red", NativeColor::Red, "Red color")
+        .value("Blue", NativeColor::Blue, "Blue color")
+        .value("RedAlias", NativeColor::Red)
+        .value("Undocumented", NativeColor::Undocumented)
         .finalize();
+    m.attr("NativeRed") = m.attr("NativeColor").attr("Red");
+    m.attr("NativeBlue") = m.attr("NativeColor").attr("Blue");
 #endif
 }

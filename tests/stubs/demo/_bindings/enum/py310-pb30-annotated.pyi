@@ -8,7 +8,9 @@ __all__: list[str] = [
     "ConsoleForegroundColor",
     "Green",
     "Magenta",
+    "NativeBlue",
     "NativeColor",
+    "NativeRed",
     "None_",
     "Yellow",
     "accept_defaulted_enum",
@@ -86,11 +88,25 @@ class ConsoleForegroundColor:
 
 class NativeColor(enum.IntEnum):
     """
-    An enumeration.
+    Native colors
     """
 
     Blue: typing.ClassVar[NativeColor]  # value = <NativeColor.Blue: 2>
+    """
+    Blue color
+    """
+
     Red: typing.ClassVar[NativeColor]  # value = <NativeColor.Red: 1>
+    """
+    Red color
+    """
+
+    RedAlias: typing.ClassVar[NativeColor]  # value = <NativeColor.Red: 1>
+    """
+    Red color
+    """
+
+    Undocumented: typing.ClassVar[NativeColor]  # value = <NativeColor.Undocumented: 3>
     @classmethod
     def __new__(cls, value): ...
 
@@ -111,6 +127,16 @@ Green color
 Magenta: ConsoleForegroundColor  # value = <ConsoleForegroundColor.Magenta: 35>
 """
 Magenta color
+"""
+
+NativeBlue: NativeColor  # value = <NativeColor.Blue: 2>
+"""
+Blue color
+"""
+
+NativeRed: NativeColor  # value = <NativeColor.Red: 1>
+"""
+Red color
 """
 
 None_: ConsoleForegroundColor  # value = <ConsoleForegroundColor.None_: -1>

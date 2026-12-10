@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import enum
 import inspect
 import re
 import sys
@@ -220,6 +221,11 @@ class BaseParser(IParser):
 
     def handle_attribute(self, path: QualifiedName, value: Any) -> Attribute | None:
         doc = None
+        if isinstance(value, enum.Enum):
+            # native_enum stores docs on the member itself. An inherited
+            # __doc__ describes the enum class, not this particular member.
+            doc = self.handle_docstring(path, vars(value).get("__doc__"))
+
         entries = getattr(value, "__entries", None)
 
         if isinstance(entries, dict):
