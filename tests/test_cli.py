@@ -55,6 +55,48 @@ def test_numpy_cli_flags(tmp_path, option):
             assert "numpy.ndarray[typing.Any, numpy.dtype[numpy.float64]]" in source
 
 
+def test_explicit_module_location(tmp_path):
+    location = tmp_path / "external_module.py"
+    location.write_text("def answer() -> int:\n    return 42\n")
+    result = run_cli(
+        tmp_path, "external_module", "--location", str(location), "--exit-code"
+    )
+    assert result.returncode == 0, result.stderr
+    assert not result.stderr
+    source = (tmp_path / "stubs" / "external_module.pyi").read_text()
+    ast.parse(source)
+    assert "def answer() -> int:" in source
+
+
+def test_location_requires_one_module(tmp_path):
+    location = tmp_path / "external_module.py"
+    location.write_text("")
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-m",
+            "pybind11_stubgen",
+            "--location",
+            str(location),
+            "first",
+            "second",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 2
+    assert "--location requires exactly one module" in result.stderr
+    assert not (tmp_path / "stubs").exists()
+
+
+def test_location_missing_file(tmp_path):
+    result = run_cli(tmp_path, "missing", "--location", str(tmp_path / "missing.py"))
+    assert result.returncode == 2
+    assert "does not exist" in result.stderr
+
+
 def test_dry_run(tmp_path):
     result = run_cli(tmp_path, "demo._bindings.numpy", "--dry-run", "--exit-code")
     assert result.returncode == 0, result.stderr
