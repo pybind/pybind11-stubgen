@@ -17,7 +17,7 @@ def test_descriptor_error_keeps_healthy_sibling(error_type, ignore_errors, caplo
     module = types.ModuleType("_inspection_test")
     module.__dict__["_error_type"] = error_type
     exec(
-        '''
+        """
 class Broken:
     class Descriptor:
         def __get__(self, instance, owner):
@@ -26,7 +26,7 @@ class Broken:
 
 class Healthy:
     answer = 42
-''',
+""",
         module.__dict__,
     )
     argv = [module.__name__]
@@ -62,7 +62,9 @@ class Healthy:
 
 
 class InspectionParser(
-    type(stub_parser_from_args(arg_parser().parse_args(["example"], namespace=CLIArgs())))
+    type(
+        stub_parser_from_args(arg_parser().parse_args(["example"], namespace=CLIArgs()))
+    )
 ):
     """Configured parser that fails if an unexpected error is reported."""
 
