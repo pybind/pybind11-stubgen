@@ -16,15 +16,15 @@ class ConsoleForegroundColor:
     """
     Members:
 
-      Green
+      Green : Green color
 
-      Yellow
+      Yellow : Yellow color
 
-      Blue
+      Blue : Blue color
 
-      Magenta
+      Magenta : Magenta color
 
-      None_
+      None_ : No color
     """
 
     Blue: typing.ClassVar[
@@ -33,30 +33,35 @@ class ConsoleForegroundColor:
     """
     Blue color
     """
+
     Green: typing.ClassVar[
         ConsoleForegroundColor
     ]  # value = <ConsoleForegroundColor.Green: 32>
     """
     Green color
     """
+
     Magenta: typing.ClassVar[
         ConsoleForegroundColor
     ]  # value = <ConsoleForegroundColor.Magenta: 35>
     """
     Magenta color
     """
+
     None_: typing.ClassVar[
         ConsoleForegroundColor
     ]  # value = <ConsoleForegroundColor.None_: -1>
     """
     No color
     """
+
     Yellow: typing.ClassVar[
         ConsoleForegroundColor
     ]  # value = <ConsoleForegroundColor.Yellow: 33>
     """
     Yellow color
     """
+
     __members__: typing.ClassVar[
         dict[str, ConsoleForegroundColor]
     ]  # value = {'Green': <ConsoleForegroundColor.Green: 32>, 'Yellow': <ConsoleForegroundColor.Yellow: 33>, 'Blue': <ConsoleForegroundColor.Blue: 34>, 'Magenta': <ConsoleForegroundColor.Magenta: 35>, 'None_': <ConsoleForegroundColor.None_: -1>}
@@ -80,7 +85,26 @@ def accept_defaulted_enum(
 ) -> None: ...
 
 Blue: ConsoleForegroundColor  # value = <ConsoleForegroundColor.Blue: 34>
+"""
+Blue color
+"""
+
 Green: ConsoleForegroundColor  # value = <ConsoleForegroundColor.Green: 32>
+"""
+Green color
+"""
+
 Magenta: ConsoleForegroundColor  # value = <ConsoleForegroundColor.Magenta: 35>
+"""
+Magenta color
+"""
+
 None_: ConsoleForegroundColor  # value = <ConsoleForegroundColor.None_: -1>
+"""
+No color
+"""
+
 Yellow: ConsoleForegroundColor  # value = <ConsoleForegroundColor.Yellow: 33>
+"""
+Yellow color
+"""
