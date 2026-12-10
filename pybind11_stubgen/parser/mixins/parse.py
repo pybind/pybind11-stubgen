@@ -9,6 +9,7 @@ import typing
 from typing import Any, Callable, TypeVar
 
 from pybind11_stubgen.parser.errors import (
+    InspectError,
     InvalidExpressionError,
     InvalidIdentifierError,
     NameResolutionError,
@@ -49,26 +50,35 @@ class ParserDispatchMixin(IParser):
     def handle_class(self, path: QualifiedName, class_: type) -> Class | None:
         base_classes = class_.__bases__
         result = Class(name=path[-1], bases=self.handle_bases(path, base_classes))
-        for name, member in self._iter_class_members(class_):
-            obj = self.handle_class_member(
-                QualifiedName([*path, Identifier(name)]), class_, member
-            )
-            if isinstance(obj, Docstring):
-                result.doc = obj
-            elif isinstance(obj, Alias):
-                result.aliases.append(obj)
-            elif isinstance(obj, Field):
-                result.fields.append(obj)
-            elif isinstance(obj, Class):
-                result.classes.append(obj)
-            elif isinstance(obj, list):  # list[Method]
-                result.methods.extend(obj)
-            elif isinstance(obj, Property):
-                result.properties.append(obj)
-            elif obj is None:
-                pass
-            else:
-                raise AssertionError()
+        try:
+            # Resolve the lazy iterator here so only introspection errors are
+            # caught, not errors raised while parsing individual members.
+            # Descriptors and __dir__ execute arbitrary user code, so failures
+            # are not limited to TypeError. Leave BaseException propagating.
+            members = list(self._iter_class_members(class_))
+        except Exception as e:
+            self.report_error(InspectError(path, class_, str(e)))
+        else:
+            for name, member in members:
+                obj = self.handle_class_member(
+                    QualifiedName([*path, Identifier(name)]), class_, member
+                )
+                if isinstance(obj, Docstring):
+                    result.doc = obj
+                elif isinstance(obj, Alias):
+                    result.aliases.append(obj)
+                elif isinstance(obj, Field):
+                    result.fields.append(obj)
+                elif isinstance(obj, Class):
+                    result.classes.append(obj)
+                elif isinstance(obj, list):  # list[Method]
+                    result.methods.extend(obj)
+                elif isinstance(obj, Property):
+                    result.properties.append(obj)
+                elif obj is None:
+                    pass
+                else:
+                    raise AssertionError()
         return result
 
     def _iter_class_members(self, class_: type):
