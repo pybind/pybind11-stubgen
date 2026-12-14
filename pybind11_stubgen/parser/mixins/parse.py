@@ -559,7 +559,11 @@ class ExtractSignaturesFromPybind11Docstrings(IParser):
 
     def handle_function(self, path: QualifiedName, func: Any) -> list[Function]:
         result = super().handle_function(path, func)
-        if len(result) == 1 and result[0].args == _generic_args:
+        # A builtin's __text_signature__ can be inspectable but lacks annotations.
+        # Keep the inspected signature if the docstring has no pybind11 signature.
+        if len(result) == 1 and (
+            result[0].args == _generic_args or isinstance(func, types.BuiltinFunctionType)
+        ):
             doc: str | None = func.__doc__
             func_name = Identifier(path[-1])
 

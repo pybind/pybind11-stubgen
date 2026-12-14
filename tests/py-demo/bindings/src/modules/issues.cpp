@@ -37,6 +37,18 @@ void bind_issues_module(py::module &&m) {
         m.attr("_cleanup") = py::capsule(cleanup_callback);
     }
     {
+        // PR #256: CPython exposes the first signature as __text_signature__
+        // and leaves the annotated signature in __doc__.
+        static PyMethodDef methods[] = {
+            {"time_ns", [](PyObject *, PyObject *) { return PyLong_FromLong(0); },
+             METH_NOARGS, "time_ns($module, /)\n--\n\ntime_ns() -> int\n"},
+            {nullptr, nullptr, 0, nullptr},
+        };
+        if (PyModule_AddFunctions(m.ptr(), methods) < 0) {
+            throw py::error_already_set();
+        }
+    }
+    {
         m.def("issue_274_docstring_leading_newline", [](){}, py::doc("\nThis is a docstring"));
     }
 }

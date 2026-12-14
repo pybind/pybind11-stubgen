@@ -7,6 +7,7 @@ __all__: list[str] = [
     "issue_51_catastrophic_regex",
     "issue_73_utf8_doc_chars",
     "issue_274_docstring_leading_newline",
+    "time_ns",
 ]
 
 def backslashes_should_be_escaped() -> None:
@@ -39,5 +40,7 @@ def issue_73_utf8_doc_chars() -> None:
     Tuning parameter (0 rad⁻¹ < zeta < 1 rad⁻¹) for which larger
     values provide more damping in response.
     """
+
+def time_ns() -> int: ...
 
 _cleanup: typing.Any  # value = <capsule object>
