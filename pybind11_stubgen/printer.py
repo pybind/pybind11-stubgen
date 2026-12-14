@@ -248,6 +248,8 @@ class Printer:
 
     def print_field(self, field: Field) -> list[str]:
         result = self.print_attribute(field.attribute)  # FIXME: modifier
+        if field.type_ignore:
+            result[0] += f"  # type: ignore[{field.type_ignore}]"
         if field.attribute.doc:
             result.append("")
         return result

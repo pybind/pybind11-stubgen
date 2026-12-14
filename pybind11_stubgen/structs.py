@@ -164,6 +164,7 @@ class Method:
 class Field:
     attribute: Attribute
     modifier: Modifier
+    type_ignore: str | None = None
 
 
 @dataclass
