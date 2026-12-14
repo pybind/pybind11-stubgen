@@ -37,11 +37,39 @@ void bind_issues_module(py::module &&m) {
         m.attr("_cleanup") = py::capsule(cleanup_callback);
     }
     {
-        // PR #256: CPython exposes the first signature as __text_signature__
-        // and leaves the annotated signature in __doc__.
+        // PR #256: CPython 3.13+ synthesizes __text_signature__ for METH_NOARGS.
+        static PyMethodDef time_ns = {
+            "time_ns", [](PyObject *, PyObject *) { return PyLong_FromUnsignedLongLong(0); },
+            METH_NOARGS, "time_ns() -> int\n"};
+        auto *func = PyCFunction_NewEx(&time_ns, nullptr, m.attr("__name__").ptr());
+        if (!func) {
+            throw py::error_already_set();
+        }
+        m.attr("time_ns") = py::reinterpret_steal<py::object>(func);
+    }
+    {
+        // CPython exposes the first signature as __text_signature__
+        // and leaves the remaining text in __doc__.
+        auto identity = [](PyObject *, PyObject *value) {
+            Py_INCREF(value);
+            return value;
+        };
         static PyMethodDef methods[] = {
-            {"time_ns", [](PyObject *, PyObject *) { return PyLong_FromLong(0); },
-             METH_NOARGS, "time_ns($module, /)\n--\n\ntime_ns() -> int\n"},
+            {"typed", identity, METH_O,
+             "typed($module, value, /)\n--\n\ntyped(value: int, /) -> int"},
+            {"prose", identity, METH_O,
+             "prose($module, value, /)\n--\n\nReturn the given value."},
+            {"invalid_return", identity, METH_O,
+             "invalid_return($module, value, /)\n--\n\ninvalid_return(x) -> floating-point number"},
+            {"invalid_args", identity, METH_O,
+             "invalid_args($module, value, /)\n--\n\ninvalid_args([x]) -> int"},
+            {"untyped", [](PyObject *, PyObject *args) { return PyLong_FromSsize_t(PyTuple_Size(args)); },
+             METH_VARARGS, "untyped($module, value=None, /)\n--\n\nuntyped(x)"},
+            {"overloaded", identity, METH_O,
+             "overloaded($module, value, /)\n--\n\n"
+             "overloaded(*args, **kwargs)\nOverloaded function.\n\n"
+             "1. overloaded(value: int, /) -> int\n\n"
+             "2. overloaded(value: str, /) -> str"},
             {nullptr, nullptr, 0, nullptr},
         };
         if (PyModule_AddFunctions(m.ptr(), methods) < 0) {

@@ -559,21 +559,27 @@ class ExtractSignaturesFromPybind11Docstrings(IParser):
 
     def handle_function(self, path: QualifiedName, func: Any) -> list[Function]:
         result = super().handle_function(path, func)
-        # A builtin's __text_signature__ can be inspectable but lacks annotations.
-        # Keep the inspected signature if the docstring has no pybind11 signature.
-        if len(result) == 1 and (
-            result[0].args == _generic_args or isinstance(func, types.BuiltinFunctionType)
+        if len(result) != 1 or not result[0].doc:
+            return result
+        generic = result[0].args == _generic_args
+        if not generic and not isinstance(func, types.BuiltinFunctionType):
+            return result
+
+        name = Identifier(path[-1])
+        lines = result[0].doc.splitlines()
+        if generic:
+            return self.parse_function_docstring(name, lines) or result
+
+        # An inspectable builtin may document types missing from __text_signature__,
+        # but prose like "time() -> floating-point number" also looks like a signature.
+        # Only replace the inspected signature if parsing adds usable information.
+        parsed = self.try_parse(lambda: self.parse_function_docstring(name, lines))
+        if not parsed or any(f.args == _generic_args for f in parsed):
+            return result
+        if len(parsed) > 1 or parsed[0].returns is not None or any(
+            arg.annotation is not None for arg in parsed[0].args
         ):
-            doc: str | None = func.__doc__
-            func_name = Identifier(path[-1])
-
-            if doc is not None:
-                parsed_funcs = self.parse_function_docstring(
-                    func_name, doc.splitlines()
-                )
-
-                if len(parsed_funcs) > 0:
-                    return parsed_funcs
+            return parsed
         return result
 
     def handle_property(self, path: QualifiedName, prop: Any) -> Property | None:

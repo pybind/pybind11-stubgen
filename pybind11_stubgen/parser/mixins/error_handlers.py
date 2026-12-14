@@ -4,6 +4,7 @@ import re
 import sys
 import types
 from logging import getLogger
+from typing import Callable, TypeVar
 
 from pybind11_stubgen.parser.errors import (
     InvalidExpressionError,
@@ -13,6 +14,9 @@ from pybind11_stubgen.parser.errors import (
 )
 from pybind11_stubgen.parser.interface import IParser
 from pybind11_stubgen.structs import Class, Function, Method, Module, QualifiedName
+
+
+T = TypeVar("T")
 
 
 class LocalErrors:
@@ -34,6 +38,23 @@ class LoggerData(IParser):
     def __init__(self):
         super().__init__()
         self.stack: list[LocalErrors] = []
+        self._trial_failed: bool | None = None
+
+    def try_parse(self, parse: Callable[[], T]) -> T | None:
+        previous = self._trial_failed
+        self._trial_failed = False
+        try:
+            result = parse()
+            return None if self._trial_failed else result
+        finally:
+            self._trial_failed = previous
+
+    def report_error(self, error: ParserError) -> None:
+        # Check speculative parses before CLI error filters can hide a failure.
+        if self._trial_failed is not None:
+            self._trial_failed = True
+            return
+        super().report_error(error)
 
     def __new_layer(self, path: QualifiedName) -> LocalErrors:
         return LocalErrors(path, errors=set(), stack=self.stack)
