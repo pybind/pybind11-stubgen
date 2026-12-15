@@ -593,6 +593,7 @@ class FixNumpyArrayDimAnnotation(IParser):
                 *map(
                     lambda name: f"numpy.{name}",
                     (
+                        "bool_",
                         "uint8",
                         "int8",
                         "uint16",
@@ -890,7 +891,15 @@ class FixNumpyDtype(IParser):
     ) -> ResolvedType | InvalidExpression | Value:
         result = super().parse_annotation_str(annotation_str)
 
-        if not isinstance(result, ResolvedType) or result.parameters:
+        if not isinstance(result, ResolvedType):
+            return result
+
+        # pybind11 3 spells this numpy.bool, which is missing in NumPy 1.24–1.26.
+        # Resolve the portable name before FixMissingImports looks it up.
+        if result.name == ("numpy", "bool"):
+            result.name = QualifiedName.from_str("numpy.bool_")
+
+        if result.parameters:
             return result
 
         # numpy.dtype is generic and should have a type argument
