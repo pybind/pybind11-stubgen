@@ -559,17 +559,30 @@ class ExtractSignaturesFromPybind11Docstrings(IParser):
 
     def handle_function(self, path: QualifiedName, func: Any) -> list[Function]:
         result = super().handle_function(path, func)
-        if len(result) == 1 and result[0].args == _generic_args:
-            doc: str | None = func.__doc__
-            func_name = Identifier(path[-1])
-
-            if doc is not None:
-                parsed_funcs = self.parse_function_docstring(
-                    func_name, doc.splitlines()
+        if len(result) == 1 and result[0].doc:
+            if result[0].args == _generic_args:
+                name = Identifier(path[-1])
+                lines = result[0].doc.splitlines()
+                return self.parse_function_docstring(name, lines) or result
+            elif isinstance(func, types.BuiltinFunctionType):
+                # Builtins may document types missing from __text_signature__, but
+                # prose like "time() -> floating-point number" can look like a
+                # signature. Only replace it if parsing adds usable information.
+                name = Identifier(path[-1])
+                lines = result[0].doc.splitlines()
+                parsed = self.try_parse(
+                    lambda: self.parse_function_docstring(name, lines)
                 )
-
-                if len(parsed_funcs) > 0:
-                    return parsed_funcs
+                if (
+                    parsed
+                    and all(f.args != _generic_args for f in parsed)
+                    and (
+                        len(parsed) > 1
+                        or parsed[0].returns is not None
+                        or any(arg.annotation is not None for arg in parsed[0].args)
+                    )
+                ):
+                    return parsed
         return result
 
     def handle_property(self, path: QualifiedName, prop: Any) -> Property | None:

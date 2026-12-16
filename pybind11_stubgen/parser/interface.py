@@ -101,6 +101,11 @@ class IParser(abc.ABC):
     def parse_value_str(self, value: str) -> Value | InvalidExpression: ...
 
     @abc.abstractmethod
+    def try_parse(self, parse: Callable[[], T]) -> T | None:
+        """Discard the result and diagnostics if parsing reports an error."""
+        ...
+
+    @abc.abstractmethod
     def report_error(self, error: ParserError) -> None: ...
 
     @abc.abstractmethod
