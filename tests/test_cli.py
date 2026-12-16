@@ -71,10 +71,7 @@ def test_explicit_module_location(tmp_path):
 def test_omit_attribute_values(tmp_path):
     location = tmp_path / "metadata.py"
     location.write_text(
-        "built = 'volatile'\n"
-        "version = 3\n"
-        "class Info:\n"
-        "    built = 'stable'\n"
+        "built = 'volatile'\nversion = 3\nclass Info:\n    built = 'stable'\n"
     )
     result = run_cli(
         tmp_path,
@@ -98,7 +95,12 @@ def test_omit_attribute_values_preserves_dunder_all(tmp_path):
     location = tmp_path / "metadata.py"
     location.write_text("version = 3\n")
     result = run_cli(
-        tmp_path, "metadata", "--location", str(location), "--omit-attribute-values", ".*"
+        tmp_path,
+        "metadata",
+        "--location",
+        str(location),
+        "--omit-attribute-values",
+        ".*",
     )
     assert result.returncode == 0, result.stderr
     source = (tmp_path / "stubs" / "metadata.pyi").read_text()
