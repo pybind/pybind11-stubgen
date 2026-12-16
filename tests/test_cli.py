@@ -68,6 +68,44 @@ def test_explicit_module_location(tmp_path):
     assert "def answer() -> int:" in source
 
 
+def test_omit_attribute_values(tmp_path):
+    location = tmp_path / "metadata.py"
+    location.write_text(
+        "built = 'volatile'\n"
+        "version = 3\n"
+        "class Info:\n"
+        "    built = 'stable'\n"
+    )
+    result = run_cli(
+        tmp_path,
+        "metadata",
+        "--location",
+        str(location),
+        "--omit-attribute-values",
+        "^built$",
+        "--print-value-comments",
+    )
+    assert result.returncode == 0, result.stderr
+    source = (tmp_path / "stubs" / "metadata.pyi").read_text()
+    ast.parse(source)
+    assert "built: str" in source.splitlines()
+    assert "volatile" not in source
+    assert "version: int = 3" in source
+    assert "    built: typing.ClassVar[str] = 'stable'" in source
+
+
+def test_omit_attribute_values_preserves_dunder_all(tmp_path):
+    location = tmp_path / "metadata.py"
+    location.write_text("version = 3\n")
+    result = run_cli(
+        tmp_path, "metadata", "--location", str(location), "--omit-attribute-values", ".*"
+    )
+    assert result.returncode == 0, result.stderr
+    source = (tmp_path / "stubs" / "metadata.pyi").read_text()
+    assert "version: int" in source.splitlines()
+    assert "__all__: list[str] = ['version']" in source
+
+
 def test_location_requires_one_module(tmp_path):
     location = tmp_path / "external_module.py"
     location.write_text("")

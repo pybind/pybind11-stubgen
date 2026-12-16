@@ -33,12 +33,24 @@ pybind11-stubgen [-h]
                   --numpy-array-use-type-var|
                   --numpy-array-remove-parameters]
                  [--print-invalid-expressions-as-is]
+                 [--omit-attribute-values REGEX]
                  [--print-value-comments]
                  [--print-safe-value-reprs REGEX]
                  [--exit-code]
                  [--stub-extension EXT]
                  MODULE_NAME [MODULE_NAMES ...]
 ```
+
+To keep build metadata out of stub diffs, match module-level attribute names
+with a regular expression:
+
+```shell
+pybind11-stubgen mymodule --omit-attribute-values '^(changeset|built)$'
+```
+
+This generates `built: str` instead of `built: str = '2024-01-01 00:00'`.
+Use `'.*'` to omit all module-level attribute values except `__all__`.
+Class attributes and function defaults are unchanged.
 
 Contributing
 ------------
