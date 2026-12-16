@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import re
 
 from pybind11_stubgen.structs import (
     Alias,
@@ -140,9 +141,11 @@ class Printer:
         self,
         invalid_expr_as_ellipses: bool,
         print_value_comments: bool = False,
+        omit_attribute_values: re.Pattern | None = None,
     ):
         self.invalid_expr_as_ellipses = invalid_expr_as_ellipses
         self.print_value_comments = print_value_comments
+        self.omit_attribute_values = omit_attribute_values
 
     def _order_classes(self, classes: list[Class]) -> list[Class]:
         return _topological_sort_classes(classes)
@@ -367,6 +370,10 @@ class Printer:
 
         for attr in sorted(module.attributes, key=lambda a: a.name):
             if attr.name != "__all__":
+                if self.omit_attribute_values and self.omit_attribute_values.match(
+                    attr.name
+                ):
+                    attr = dataclasses.replace(attr, value=None)
                 result.extend(self.print_attribute(attr))
                 if attr.doc:
                     result.append("")
