@@ -78,6 +78,7 @@ class CLIArgs(Namespace):
     numpy_array_use_type_var: bool
     numpy_array_remove_parameters: bool
     print_invalid_expressions_as_is: bool
+    omit_attribute_values: re.Pattern | None
     print_safe_value_reprs: re.Pattern | None
     print_value_comments: bool
     exit_code: bool
@@ -191,6 +192,13 @@ def arg_parser() -> ArgumentParser:
         "found in annotations",
     )
 
+    parser.add_argument(
+        "--omit-attribute-values",
+        metavar="REGEX",
+        type=regex,
+        help="Omit values of module-level attributes whose names match REGEX, "
+        "except __all__",
+    )
     parser.add_argument(
         "--print-safe-value-reprs",
         metavar="REGEX",
@@ -350,6 +358,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     printer = Printer(
         invalid_expr_as_ellipses=not args.print_invalid_expressions_as_is,
         print_value_comments=args.print_value_comments,
+        omit_attribute_values=args.omit_attribute_values,
     )
 
     run(
