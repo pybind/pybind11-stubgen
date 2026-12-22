@@ -19,6 +19,7 @@ __all__: list[str] = [
     "four_row_matrix_r",
     "get_matrix_int",
     "get_vector_float64",
+    "optional_matrix",
     "sparse_matrix_c",
     "sparse_matrix_r",
 ]
@@ -93,6 +94,17 @@ def get_matrix_int() -> typing.Annotated[
 def get_vector_float64() -> typing.Annotated[
     numpy.ndarray, numpy.float64, pybind11_stubgen.typing_ext.FixedSize(3, 1)
 ]: ...
+def optional_matrix(
+    arg0: typing.Annotated[
+        numpy.ndarray, numpy.float32, pybind11_stubgen.typing_ext.DynamicSize("m", 4)
+    ]
+    | None,
+) -> (
+    typing.Annotated[
+        numpy.ndarray, numpy.float32, pybind11_stubgen.typing_ext.DynamicSize("m", 4)
+    ]
+    | None
+): ...
 def sparse_matrix_c(
     arg0: typing.Annotated[scipy.sparse.csc_matrix, numpy.float32],
 ) -> typing.Annotated[scipy.sparse.csc_matrix, numpy.float32]: ...
