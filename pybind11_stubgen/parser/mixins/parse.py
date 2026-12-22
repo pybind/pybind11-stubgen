@@ -736,10 +736,16 @@ class ExtractSignaturesFromPybind11Docstrings(IParser):
             if split_parameters is None:
                 return self.parse_value_str(annotation_str)
 
-            parameters = [
-                self.parse_annotation_str(param_str) for param_str in split_parameters
-            ]
+            return self.parse_generic_type(qual_name, split_parameters)
         return ResolvedType(name=qual_name, parameters=parameters)
+
+    def parse_generic_type(
+        self, name: QualifiedName, parameters: list[str]
+    ) -> ResolvedType:
+        return ResolvedType(
+            name=name,
+            parameters=[self.parse_annotation_str(param) for param in parameters],
+        )
 
     def parse_function_docstring(
         self, func_name: Identifier, doc_lines: list[str]
