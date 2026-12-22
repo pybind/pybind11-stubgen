@@ -1,3 +1,9 @@
+[cases."pybind11-v2-numpy-default".stubs]
+"demo/_bindings/numpy.pyi" = "demo/_bindings/numpy/pb2-default.pyi"
+
+[cases."pybind11-v3-numpy-default".stubs]
+"demo/_bindings/numpy.pyi" = "demo/_bindings/numpy/py310-pb30-annotated.pyi"
+
 [cases."python-3.10-pybind11-v2.13-numpy-array-wrap-with-annotated".stubs]
 "demo/pure_python/generic_alias.pyi" = "demo/pure_python/generic_alias/shared.pyi"
 "demo/__init__.pyi" = "demo/__init__/shared.pyi"

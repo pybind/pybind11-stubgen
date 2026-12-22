@@ -1,8 +1,10 @@
 import ast
 import subprocess
 import sys
+from importlib.metadata import version
 
 import pytest
+from snapshot_helpers import REPO, check_snapshot, format_stubs, read_tree
 
 
 def run_cli(tmp_path, module, *options):
@@ -23,6 +25,23 @@ def run_cli(tmp_path, module, *options):
     )
     assert "Traceback" not in result.stderr, result.stderr
     return result
+
+
+def test_numpy_default(tmp_path, pytestconfig):
+    result = run_cli(tmp_path, "demo._bindings.numpy", "--exit-code")
+    assert result.returncode == 0, result.stderr
+    assert not result.stderr
+
+    output = tmp_path / "stubs"
+    format_stubs(output, REPO)
+    major = version("pybind11").split(".")[0]
+    check_snapshot(
+        REPO,
+        f"pybind11-v{major}-numpy-default",
+        "stubs",
+        read_tree(output),
+        update=pytestconfig.getoption("update_snapshots"),
+    )
 
 
 @pytest.mark.parametrize(
