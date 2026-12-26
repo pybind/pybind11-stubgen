@@ -436,6 +436,11 @@ class FixTypingTypeNames(IParser):
             "Buffer",
         )
     )
+    # Filtered out of module stubs by `FilterPybind11ViewClasses`, so references
+    # stripped from the current module must still map to `typing.*`.
+    __pybind11_view_names: set[Identifier] = {
+        Identifier(name) for name in ("ItemsView", "KeysView", "ValuesView")
+    }
 
     def parse_annotation_str(
         self, annotation_str: str
@@ -459,6 +464,8 @@ class FixTypingTypeNames(IParser):
             return result
 
         word = result.name[0]
+        if result.from_current_module and word not in self.__pybind11_view_names:
+            return result
         if word in self.__typing_names:
             package = "typing"
             if word in self.__typing_extensions_names:
@@ -537,7 +544,10 @@ class FixCurrentModulePrefixInTypeNames(IParser):
         if not isinstance(annotation, ResolvedType):
             return annotation
 
-        annotation.name = self._strip_current_module(annotation.name)
+        stripped_name = self._strip_current_module(annotation.name)
+        if stripped_name != annotation.name:
+            annotation.name = stripped_name
+            annotation.from_current_module = True
         if annotation.parameters is not None:
             annotation.parameters = [
                 self._strip_current_module_prefix(parameter)

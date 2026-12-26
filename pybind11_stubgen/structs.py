@@ -57,6 +57,7 @@ class ResolvedType:
     parameters: list[ResolvedType | Value | InvalidExpression] | None = field_(
         default=None
     )
+    from_current_module: bool = field_(default=False, compare=False, repr=False)
 
     def __str__(self):
         if self.name == ("typing", "Union"):
