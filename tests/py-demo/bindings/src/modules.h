@@ -16,6 +16,7 @@ void bind_issues_module(py::module&& m);
 void bind_methods_module(py::module&& m);
 void bind_numpy_module(py::module&& m);
 void bind_properties_module(py::module&& m);
+void bind_shadowed_typing_module(py::module&& m);
 void bind_stl_module(py::module&& m);
 void bind_stl_bind_module(py::module&& m);
 void bind_typing_module(py::module&& m);
