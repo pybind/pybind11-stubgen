@@ -1,6 +1,23 @@
 Changelog
 =========
 
+Version 3.1.0 (Dec 27, 2026)
+----------------------------
+Changes:
+- ✨ Add `--omit-attribute-values` to suppress selected module attribute values (#340) by @virtuald
+- ✨ Support loading a module from an explicit file location (#218) by @tlambert03
+- ✨ Preserve docstrings for enum members, including native pybind11 enums (#248, #336) by @dyollb and @virtuald
+- 🐛 Fix NumPy array type hints for pybind11 3, including `numpy.bool` annotations and array formatting flags (#339, #342), building on @sarlinpe's work in #263
+- 🐛 Preserve local class names that shadow `typing` names (#343) by @facunditas
+- 🐛 Fix builtin docstring signatures, `__hash__` annotations, positional-only markers, and `Union`/`TypeAlias` attributes (#330, #331, #337, #338), based on work by @AaronOpfer (#256), @aaron-skydio (#236), and @gentlegiantJGC (#324, #327)
+- 🐛 Handle exceptions raised by `inspect` and ignore `__conditional_annotations__` (#233, #335) by @lenard-mosys and @gentlegiantJGC (#326)
+
+Development:
+- 🔧 Add Python 3.14 and 3.15 test and CI coverage (#332) by @virtuald
+- 🔧 Add `--omit-attribute-values` to suppress selected module attribute values (#340) by @virtuald
+- 🔧 Modernize native demo builds and CI, and improve test/snapshot workflows (#321, #325, #328, #329, #333, #334, #341) by @cjwatson and @virtuald
+
+
 Version 3.0.0 (Sep 24, 2026)
 ----------------------------
 Maintainership has passed from @sizmailov to @ax3l, @skarndev, and @virtuald,
