@@ -17,6 +17,7 @@ __all__: list[str] = [
     "four_row_matrix_r",
     "get_matrix_int",
     "get_vector_float64",
+    "optional_matrix",
     "sparse_matrix_c",
     "sparse_matrix_r",
 ]
@@ -66,5 +67,8 @@ def get_matrix_int() -> numpy.ndarray[
 def get_vector_float64() -> numpy.ndarray[
     tuple[typing.Literal[3], typing.Literal[1]], numpy.dtype[numpy.float64]
 ]: ...
+def optional_matrix(
+    arg0: numpy.ndarray[tuple[M, typing.Literal[4]], numpy.dtype[numpy.float32]] | None,
+) -> numpy.ndarray[tuple[M, typing.Literal[4]], numpy.dtype[numpy.float32]] | None: ...
 def sparse_matrix_c(arg0: scipy.sparse.csc_matrix) -> scipy.sparse.csc_matrix: ...
 def sparse_matrix_r(arg0: scipy.sparse.csr_matrix) -> scipy.sparse.csr_matrix: ...

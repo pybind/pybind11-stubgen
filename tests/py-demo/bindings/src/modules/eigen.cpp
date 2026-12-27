@@ -2,6 +2,8 @@
 
 #include <Eigen/Core>
 #include <pybind11/eigen.h>
+#include <pybind11/stl.h>
+#include <optional>
 
 void bind_eigen_module(py::module &&m) {
 
@@ -21,6 +23,7 @@ void bind_eigen_module(py::module &&m) {
     m.def("accept_vector_float64", [](Eigen::Vector3d &) {});
     m.def("dense_matrix_r", [](DenseMatrixR &m) { return m; });
     m.def("dense_matrix_c", [](DenseMatrixC &m) { return m; });
+    m.def("optional_matrix", [](std::optional<FourColMatrixR> m) { return m; });
     m.def("four_row_matrix_r", [](FourRowMatrixR &m) { return m; });
     m.def("four_col_matrix_r", [](FourColMatrixR &m) { return m; });
     m.def("sparse_matrix_r", [](SparseMatrixR &m) { return m; });

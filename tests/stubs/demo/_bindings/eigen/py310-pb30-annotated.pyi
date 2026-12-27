@@ -18,6 +18,7 @@ __all__: list[str] = [
     "four_row_matrix_r",
     "get_matrix_int",
     "get_vector_float64",
+    "optional_matrix",
     "sparse_matrix_c",
     "sparse_matrix_r",
 ]
@@ -67,6 +68,9 @@ def get_matrix_int() -> typing.Annotated[
 def get_vector_float64() -> typing.Annotated[
     numpy.typing.NDArray[numpy.float64], "[3, 1]"
 ]: ...
+def optional_matrix(
+    arg0: typing.Annotated[numpy.typing.ArrayLike, numpy.float32, "[m, 4]"] | None,
+) -> typing.Annotated[numpy.typing.NDArray[numpy.float32], "[m, 4]"] | None: ...
 def sparse_matrix_c(
     arg0: typing.Annotated[scipy.sparse.csc_matrix, numpy.float32],
 ) -> typing.Annotated[scipy.sparse.csc_matrix, numpy.float32]: ...
