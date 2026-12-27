@@ -11,6 +11,7 @@ PYBIND11_MODULE(_bindings, m) {
     bind_methods_module(m.def_submodule("methods"));
     bind_numpy_module(m.def_submodule("numpy"));
     bind_properties_module(m.def_submodule("properties"));
+    bind_shadowed_typing_module(m.def_submodule("shadowed_typing"));
     bind_stl_module(m.def_submodule("stl"));
     bind_stl_bind_module(m.def_submodule("stl_bind"));
     bind_typing_module(m.def_submodule("typing"));
