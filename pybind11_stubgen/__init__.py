@@ -32,6 +32,7 @@ from pybind11_stubgen.parser.mixins.filter import (
 from pybind11_stubgen.parser.mixins.fix import (
     FixBuiltinTypes,
     FixCurrentModulePrefixInTypeNames,
+    FixEnumMemberDeclarations,
     FixMissing__all__Attribute,
     FixMissing__future__AnnotationsImport,
     FixMissingEnumMembersAnnotation,
@@ -304,6 +305,7 @@ def stub_parser_from_args(args: CLIArgs) -> IParser:
         FixMissingFieldDocString,
         FixMissingFixedSizeImport,
         FixMissingEnumMembersAnnotation,
+        FixEnumMemberDeclarations,
         OverridePrintSafeValues,
         *numpy_fixes,  # type: ignore[misc]
         FixNumpyDtype,

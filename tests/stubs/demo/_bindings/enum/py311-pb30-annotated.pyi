@@ -91,22 +91,22 @@ class NativeColor(enum.IntEnum):
     Native colors
     """
 
-    Blue: typing.ClassVar[NativeColor]  # value = <NativeColor.Blue: 2>
+    Blue = 2
     """
     Blue color
     """
 
-    Red: typing.ClassVar[NativeColor]  # value = <NativeColor.Red: 1>
+    Red = 1
     """
     Red color
     """
 
-    RedAlias: typing.ClassVar[NativeColor]  # value = <NativeColor.Red: 1>
+    RedAlias = 1
     """
     Red color
     """
 
-    Undocumented: typing.ClassVar[NativeColor]  # value = <NativeColor.Undocumented: 3>
+    Undocumented = 3
     @classmethod
     def __new__(cls, value): ...
     def __format__(self, format_spec): ...

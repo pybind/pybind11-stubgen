@@ -87,6 +87,26 @@ def test_explicit_module_location(tmp_path):
     assert "def answer() -> int:" in source
 
 
+def test_enum_members_are_assignments(tmp_path):
+    location = tmp_path / "enum_module.py"
+    location.write_text(
+        "import enum\n\n\n"
+        "class Color(enum.Enum):\n"
+        "    RED = 1\n"
+        "    OPAQUE = object()\n\n\n"
+        "Color.default = Color.RED\n"
+    )
+    result = run_cli(
+        tmp_path, "enum_module", "--location", str(location), "--exit-code"
+    )
+    assert result.returncode == 0, result.stderr
+    assert not result.stderr
+    source = (tmp_path / "stubs" / "enum_module.pyi").read_text()
+    assert "    RED = 1\n" in source
+    assert "    OPAQUE = ...\n" in source
+    assert "    default: typing.ClassVar[Color]\n" in source
+
+
 def test_omit_attribute_values(tmp_path):
     location = tmp_path / "metadata.py"
     location.write_text(
