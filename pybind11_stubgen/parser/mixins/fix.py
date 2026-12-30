@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import builtins
+import enum
 import importlib
 import inspect
 import re
@@ -1146,6 +1147,22 @@ class FixMissingEnumMembersAnnotation(IParser):
             name=dict_t.name,
             parameters=[key_type, value_type],
         )
+
+
+class FixEnumMemberDeclarations(IParser):
+    def handle_class_member(
+        self, path: QualifiedName, class_: type, obj: Any
+    ) -> Docstring | Alias | Class | list[Method] | Field | Property | None:
+        result = super().handle_class_member(path, class_, obj)
+        if (
+            isinstance(result, Field)
+            and issubclass(class_, enum.Enum)
+            and path[-1] in class_.__members__
+        ):
+            # Type checkers ignore annotated-only names when listing enum members
+            result.attribute.annotation = None
+            result.attribute.value = self.handle_value(obj._value_)
+        return result
 
 
 class FixPybind11EnumStrDoc(IParser):
