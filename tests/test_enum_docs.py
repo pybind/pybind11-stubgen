@@ -1,5 +1,6 @@
 import pytest
 
+from pybind11_stubgen import CLIArgs, arg_parser, stub_parser_from_args
 from pybind11_stubgen.parser.mixins.parse import BaseParser
 from pybind11_stubgen.structs import QualifiedName
 
@@ -27,6 +28,39 @@ def test_legacy_enum_docs():
     assert doc(enum.Green, "Green") == "Green color"
     assert doc(Color.Blue, "Green") is None
     assert doc(Color.Green, "alias") is None
+
+
+@pytest.mark.parametrize(
+    "receiver, extra, count",
+    [
+        ("handle", "", 1),
+        ("object", "", 1),
+        ("object, /", "", 1),
+        ("object, /", ", verbose: bool", 2),
+    ],
+)
+def test_legacy_enum_str_overloads(receiver, extra, count):
+    from enum import Enum
+
+    def __str__(*args, **kwargs):
+        pass
+
+    __str__.__doc__ = (
+        "__str__(*args, **kwargs)\nOverloaded function.\n\n"
+        f"1. __str__(self: {receiver}) -> str\n\n"
+        f"2. __str__(self: enum.Enum{extra}) -> str\n\n"
+        "Custom name.\n"
+    )
+    args = arg_parser().parse_args(["enum"], namespace=CLIArgs())
+    parser = stub_parser_from_args(args)
+    methods = parser.handle_class_member(
+        QualifiedName.from_str("enum.Enum.__str__"), Enum, __str__
+    )
+
+    assert len(methods) == count
+    assert methods[-1].function.doc == "Custom name."
+    for method in methods:
+        assert method.function.decorators == (["typing.overload"] if count > 1 else [])
 
 
 @pytest.mark.parametrize(
