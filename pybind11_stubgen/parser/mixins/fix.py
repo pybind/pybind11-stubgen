@@ -1193,6 +1193,22 @@ class FixPybind11EnumStrDoc(IParser):
             #       recognized as a static method signature
             method.modifier = None
             method.function.doc = None
+
+        # py::enum_ adds a default __str__ before the user-defined one.
+        # In pybind11 3 the default's self parameter is positional-only.
+        if path[-1] == "__str__" and len(result) == 2:
+            self_arg = Argument(name=Identifier("self"))
+            pos_self = Argument(name=Identifier("self"), pos_only=True)
+            if all(
+                m.modifier is None
+                and m.function.args in ([self_arg], [pos_self])
+                and m.function.returns == ResolvedType(QualifiedName.from_str("str"))
+                and m.function.decorators == ["typing.overload"]
+                for m in result
+            ):
+                custom = result[1]
+                custom.function.decorators.clear()
+                return [custom]
         return result
 
 
