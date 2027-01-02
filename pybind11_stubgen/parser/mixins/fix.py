@@ -462,6 +462,8 @@ class FixTypingTypeNames(IParser):
         )
 
         if len(result.name) != 1:
+            if self._is_pybind11_view_type(result.name):
+                result.name = QualifiedName.from_str(f"typing.{result.name[-1]}")
             return result
 
         word = result.name[0]
@@ -480,6 +482,37 @@ class FixTypingTypeNames(IParser):
             result.name = QualifiedName.from_str("typing.Any")
 
         return result
+
+    @staticmethod
+    def _is_pybind11_class(obj: Any) -> bool:
+        return inspect.isclass(obj) and any(
+            getattr(base, "__module__", None) == "pybind11_builtins"
+            and getattr(base, "__name__", None) == "pybind11_object"
+            for base in obj.__mro__
+        )
+
+    def _is_pybind11_view_type(self, name: QualifiedName) -> bool:
+        if len(name) < 2 or name[-1] not in self.__pybind11_view_names:
+            return False
+        try:
+            parent_module = importlib.import_module(str(name.parent))
+        except ModuleNotFoundError:
+            return False
+        view_name = str(name[-1])
+        # pybind11 2.13+/3.0 registers unbracketed view classes (e.g. KeysView).
+        if hasattr(parent_module, view_name):
+            return self._is_pybind11_class(getattr(parent_module, view_name))
+        # Older pybind11 registers bracketed names (e.g. KeysView[pkg.Key]).
+        prefix = f"{view_name}["
+        for attr_name in dir(parent_module):
+            if attr_name.startswith(prefix) and attr_name.endswith("]"):
+                try:
+                    attr = getattr(parent_module, attr_name)
+                except AttributeError:
+                    continue
+                if self._is_pybind11_class(attr):
+                    return True
+        return False
 
 
 class FixCurrentModulePrefixInTypeNames(IParser):
